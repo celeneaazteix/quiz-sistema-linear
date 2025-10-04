@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz de Sistema Linear 🎓</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #6a11cb, #2575fc);
+      color: white;
+      text-align: center;
+      padding: 40px;
+      overflow-x: hidden;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 10px;
+    }
+
+    #timer {
+      font-size: 1.5rem;
+      margin: 10px 0 20px 0;
+      background: rgba(255, 255, 255, 0.2);
+      display: inline-block;
+      padding: 8px 15px;
+      border-radius: 10px;
+    }
+
+    .quiz-box {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      padding: 25px;
+      width: 320px;
+      margin: 20px auto;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+      position: relative;
+      z-index: 2;
+    }
+
+    .equacoes {
+      font-size: 1.2rem;
+      margin-bottom: 20px;
+    }
+
+    .input-group {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 10px 0;
+    }
+
+    label {
+      font-size: 1.1rem;
+      margin-right: 10px;
+    }
+
+    input {
+      width: 100px;
+      padding: 8px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      text-align: center;
+    }
+
+    input:focus {
+      outline: 2px solid #00ffcc;
+      background: #f5f5f5;
+      color: #000;
+    }
+
+    button {
+      padding: 10px 25px;
+      border: none;
+      background: #00ffcc;
+      border-radius: 10px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: 0.3s;
+      margin-top: 10px;
+    }
+
+    button:hover {
+      background: #00cc99;
+    }
+
+    #mensagem {
+      font-size: 1.3rem;
+      margin-top: 20px;
+      font-weight: bold;
+    }
+
+    #ranking {
+      margin-top: 35px;
+      text-align: left;
+      width: 320px;
+      margin-left: auto;
+      margin-right: auto;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 15px;
+      border-radius: 10px;
+      z-index: 2;
+      position: relative;
+    }
+
+    #ranking h2 {
+      text-align: center;
+      font-size: 1.4rem;
+      margin-bottom: 10px;
+    }
+
+    .acertou {
+      color: #00ffcc;
+      font-weight: bold;
+    }
+
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎯 Desafio de Sistema Linear</h1>
+  <div id="timer">⏳ Tempo restante: 10:00</div>
+  <p>Resolva o sistema e digite sua resposta:</p>
+
+  <canvas id="fogos"></canvas>
+
+  <div class="quiz-box">
+    <div class="equacoes">
+      <p><strong>x + y = 100</strong></p>
+      <p><strong>2x + 5y = 359</strong></p>
+    </div>
+
+    <input type="text" id="nome" placeholder="Digite seu nome" required /><br />
+
+    <div class="input-group">
+      <label for="x">x =</label>
+      <input type="number" id="x" required />
+    </div>
+
+    <div class="input-group">
+      <label for="y">y =</label>
+      <input type="number" id="y" required />
+    </div>
+
+    <button id="botao" onclick="verificar()">Enviar resposta</button>
+
+    <div id="mensagem"></div>
+  </div>
+
+  <div id="ranking">
+    <h2>🏆 Ranking de Acertos</h2>
+    <ul id="lista-acertos"></ul>
+  </div>
+
+  <script>
+    const xCorreto = 47;
+    const yCorreto = 53;
+    const lista = document.getElementById("lista-acertos");
+    const nomesAcertos = new Set();
+    const canvas = document.getElementById("fogos");
+    const ctx = canvas.getContext("2d");
+    let fogos = [];
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    window.addEventListener("resize", () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
+
+    // ----- Cronômetro de 10 minutos -----
+    let tempoRestante = 10 * 60; // 10 minutos em segundos
+    const timerEl = document.getElementById("timer");
+    const botao = document.getElementById("botao");
+
+    function atualizarTimer() {
+      const minutos = Math.floor(tempoRestante / 60);
+      const segundos = tempoRestante % 60;
+      timerEl.textContent = `⏳ Tempo restante: ${minutos}:${segundos.toString().padStart(2, "0")}`;
+
+      if (tempoRestante <= 0) {
+        clearInterval(intervalo);
+        timerEl.textContent = "⏰ Tempo esgotado!";
+        timerEl.style.background = "#ff4b4b";
+        botao.disabled = true;
+        botao.style.background = "#888";
+        botao.style.cursor = "not-allowed";
+      } else if (tempoRestante <= 60) {
+        timerEl.style.background = "#ff9800";
+      }
+
+      tempoRestante--;
+    }
+
+    const intervalo = setInterval(atualizarTimer, 1000);
+
+    // ----- Função principal -----
+    function verificar() {
+      const nome = document.getElementById("nome").value.trim();
+      const x = Number(document.getElementById("x").value);
+      const y = Number(document.getElementById("y").value);
+      const mensagem = document.getElementById("mensagem");
+
+      if (!nome) {
+        mensagem.innerHTML = "❗ Digite seu nome!";
+        mensagem.style.color = "#ffeb3b";
+        return;
+      }
+
+      if (x === xCorreto && y === yCorreto) {
+        mensagem.innerHTML = "✅ Parabéns, resposta correta!";
+        mensagem.style.color = "#00ffcc";
+        iniciarFogos();
+
+        if (!nomesAcertos.has(nome)) {
+          nomesAcertos.add(nome);
+          const li = document.createElement("li");
+          li.textContent = nome + " acertou!";
+          li.classList.add("acertou");
+          lista.appendChild(li);
+        }
+      } else {
+        mensagem.innerHTML = "❌ Tente novamente!";
+        mensagem.style.color = "#ff4b4b";
+      }
+
+      document.getElementById("x").value = "";
+      document.getElementById("y").value = "";
+    }
+
+    // ----- EFEITO DE FOGOS DE ARTIFÍCIO -----
+    class Fogo {
+      constructor(x, y, cor) {
+        this.x = x;
+        this.y = y;
+        this.cor = cor;
+        this.raio = Math.random() * 2 + 1;
+        this.vx = Math.random() * 4 - 2;
+        this.vy = Math.random() * 4 - 2;
+        this.alpha = 1;
+      }
+
+      desenhar() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.raio, 0, 2 * Math.PI);
+        ctx.fillStyle = `rgba(${this.cor}, ${this.alpha})`;
+        ctx.fill();
+      }
+
+      atualizar() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.alpha -= 0.02;
+      }
+    }
+
+    function iniciarFogos() {
+      for (let i = 0; i < 100; i++) {
+        const x = canvas.width / 2 + Math.random() * 200 - 100;
+        const y = canvas.height / 2 + Math.random() * 200 - 100;
+        const cor = `${Math.random() * 255}, ${Math.random() * 255}, ${Math.random() * 255}`;
+        fogos.push(new Fogo(x, y, cor));
+      }
+    }
+
+    function animarFogos() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      fogos.forEach((fogo, index) => {
+        fogo.atualizar();
+        fogo.desenhar();
+        if (fogo.alpha <= 0) fogos.splice(index, 1);
+      });
+      requestAnimationFrame(animarFogos);
+    }
+
+    animarFogos();
+  </script>
+</body>
+</html>
